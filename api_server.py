@@ -385,7 +385,13 @@ def chat(request: ChatRequest):
         # ── TIER 3: Gemini API fallback ──
         try:
             import google.generativeai as genai
-            genai.configure(api_key="AIzaSyAGvgIYJrdYihl8tTJ20A2C8dz3sNbq9Bk")
+            import os
+            
+            api_key = os.getenv("GEMINI_API_KEY")
+            if not api_key:
+                raise ValueError("GEMINI_API_KEY environment variable is not set")
+                
+            genai.configure(api_key=api_key)
             model = genai.GenerativeModel('gemini-2.0-flash')
             response = model.generate_content(prompt)
             return {"reply": response.text.strip()}

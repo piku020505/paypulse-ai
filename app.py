@@ -438,9 +438,14 @@ def query_gemini(prompt: str) -> str:
     """Send prompt to Google Gemini API. Returns response string."""
     try:
         import google.generativeai as genai
+        import os
         
-        # Configure the Gemini API with the provided key
-        genai.configure(api_key="AIzaSyAGvgIYJrdYihl8tTJ20A2C8dz3sNbq9Bk")
+        # Configure the Gemini API via environment variable
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY environment variable is not set")
+            
+        genai.configure(api_key=api_key)
         
         # Use gemini-2.0-flash for fast, reliable responses
         model = genai.GenerativeModel('gemini-2.0-flash')
