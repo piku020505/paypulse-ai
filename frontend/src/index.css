@@ -1,0 +1,92 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-slate-50 text-slate-900;
+  }
+}
+
+@layer components {
+  .glass-card {
+    @apply bg-white/70 backdrop-blur-xl border border-white shadow-xl shadow-slate-200/50 rounded-2xl;
+  }
+  
+  .glass-panel {
+    @apply bg-white/80 backdrop-blur-2xl border border-white/50 shadow-2xl shadow-blue-900/5 rounded-3xl;
+  }
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* ── Chat Markdown Styles ── */
+.chat-markdown { line-height: 1.7; }
+.chat-markdown .chat-h2 {
+  font-size: 1.15rem; font-weight: 800; color: #1e293b;
+  margin: 0.75rem 0 0.5rem; padding-bottom: 0.35rem;
+  border-bottom: 2px solid #e2e8f0;
+}
+.chat-markdown .chat-h3 {
+  font-size: 1.05rem; font-weight: 700; color: #334155;
+  margin: 0.75rem 0 0.4rem;
+  background: linear-gradient(135deg, #eff6ff, #f0f0ff);
+  padding: 0.4rem 0.75rem; border-radius: 0.5rem;
+  border-left: 3px solid #6366f1;
+}
+.chat-markdown .chat-p { margin: 0.3rem 0; }
+.chat-markdown strong { color: #1e293b; font-weight: 700; }
+.chat-markdown em { color: #64748b; font-style: italic; }
+.chat-markdown .chat-quote {
+  border-left: 3px solid #a5b4fc; background: #eef2ff;
+  padding: 0.5rem 0.75rem; border-radius: 0 0.5rem 0.5rem 0;
+  margin: 0.5rem 0; font-size: 0.85rem; color: #4338ca;
+}
+.chat-markdown .chat-ul {
+  list-style: none; padding: 0; margin: 0.4rem 0;
+}
+.chat-markdown .chat-li {
+  position: relative; padding-left: 1.25rem; margin: 0.2rem 0;
+}
+.chat-markdown .chat-li::before {
+  content: '•'; position: absolute; left: 0.25rem;
+  color: #6366f1; font-weight: 800;
+}
+.chat-markdown .chat-table {
+  width: 100%; border-collapse: collapse; margin: 0.5rem 0;
+  font-size: 0.85rem; border-radius: 0.5rem; overflow: hidden;
+}
+.chat-markdown .chat-table th {
+  background: #f1f5f9; color: #334155; font-weight: 700;
+  padding: 0.5rem 0.75rem; text-align: left;
+  border-bottom: 2px solid #e2e8f0;
+}
+.chat-markdown .chat-table td {
+  padding: 0.4rem 0.75rem; border-bottom: 1px solid #f1f5f9;
+}
+.chat-markdown .chat-table tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+.chat-markdown .chat-table tbody tr:hover {
+  background: #eff6ff;
+}
+.chat-markdown .chat-code {
+  background: #f1f5f9; color: #6366f1; padding: 0.15rem 0.4rem;
+  border-radius: 0.25rem; font-size: 0.85em; font-family: monospace;
+}
+.chat-markdown .chat-hr {
+  border: none; border-top: 1px solid #e2e8f0; margin: 0.75rem 0;
+}
