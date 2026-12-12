@@ -7,7 +7,7 @@ A reliability dashboard for UPI payments. It answers four questions an ops or pr
 3. Are failures caused by the network, the bank or the server?
 4. Which users put disproportionate load on the system?
 
-> **Data note.** The 15,000 transactions are **simulated** by `app.py` with app-specific failure patterns, so the numbers below show the method, not real UPI performance.
+> **Data note.** All transactions are **simulated** (15,000 in `app.py` for the app and hourly views; the risk-tier module generates its own sample) with app-specific failure patterns, so the numbers below show the method, not real UPI performance.
 
 **Stack:** Python (pandas, NumPy, matplotlib) · FastAPI · Streamlit · optional LLM assistant (Ollama locally, Gemini as fallback)
 
