@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PayPulse · 24 hours of UPI payments, and when they fail</title>
+<meta name="description" content="A night-plaza view of simulated UPI traffic: the busiest hour, the riskiest hour, which app fails and why, and the small group of users behind half the failures.">
+<meta property="og:title" content="PayPulse · 24 hours of UPI payments">
+<meta property="og:description" content="Traffic peaks at 8 PM. Failures peak at 7 PM. Paytm fails most, and mostly on the network.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--night:#120a24;--ink:#fff4e6;--mute:#b9a8d6;--pink:#ff4fa3;--mari:#ffb627;--teal:#2de2c5;--red:#ff4d5e;--paper:#fffdf7;--pink2:#ff8cc6}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--night);color:var(--ink);font:16px/1.6 'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#scene{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;display:block}
+.shade{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(18,10,36,.82),rgba(18,10,36,.35) 38%,transparent 60%)}
+@media (max-width:860px){.shade{background:linear-gradient(0deg,rgba(18,10,36,.85),transparent 60%)}}
+header{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;justify-content:space-between;align-items:center;padding:16px 26px}
+header a{color:var(--ink);text-decoration:none}
+.logo{font:800 18px Syne;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.logo b{color:var(--pink);text-shadow:0 0 12px var(--pink)}
+.ecg{width:34px;height:14px}
+header nav{display:flex;gap:6px}
+header nav a{font:500 12.5px 'DM Mono',monospace;padding:6px 11px;border:1px solid rgba(255,255,255,.14);border-radius:999px;color:var(--mute);transition:.2s}
+header nav a:hover,header nav a.on{color:var(--night);background:var(--mari);border-color:var(--mari)}
+#clockui{position:fixed;right:26px;bottom:24px;z-index:25;display:flex;align-items:center;gap:12px;background:rgba(18,10,36,.72);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:8px 10px 8px 16px;backdrop-filter:blur(10px);transition:opacity .4s}
+#clockui .t{font:500 22px 'DM Mono',monospace;min-width:76px}
+#clockui input{width:180px;accent-color:var(--mari)}
+#clockui button{width:34px;height:34px;border-radius:50%;border:none;background:var(--mari);color:var(--night);font-size:13px;cursor:pointer}
+#clockui .rd{font:12px 'DM Mono',monospace;color:var(--mute);min-width:150px}
+main{position:relative;z-index:10}
+section{min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;padding:110px 5vw 110px}
+.sign{font:800 clamp(30px,4.6vw,64px)/1 Syne;letter-spacing:-.01em;margin:0 0 22px;max-width:820px;text-shadow:0 0 30px rgba(255,79,163,.45)}
+.sign .p{color:var(--pink);text-shadow:0 0 18px var(--pink),0 0 40px rgba(255,79,163,.6)}
+.sign .m{color:var(--mari);text-shadow:0 0 18px rgba(255,182,39,.8)}
+.sign .tl{color:var(--teal);text-shadow:0 0 18px rgba(45,226,197,.7)}
+.reveal{opacity:0;transform:translateY(30px);transition:opacity .8s,transform .8s cubic-bezier(.2,.8,.2,1)}
+section.in .reveal{opacity:1;transform:none}
+section.in .reveal.d2{transition-delay:.15s}
+/* receipt */
+.receipt{width:min(400px,100%);background:var(--paper);color:#2a2236;padding:22px 22px 26px;position:relative;font-size:14.5px;
+  filter:drop-shadow(0 24px 40px rgba(0,0,0,.55));--z:10px;
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--z)) 100%,conic-gradient(from 135deg at top,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--z)) 100%;
+  -webkit-mask-composite:source-in;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/calc(2*var(--z)) 100%;padding-bottom:34px}
+.receipt .rh{display:flex;justify-content:space-between;font:500 11px 'DM Mono',monospace;color:#7b6f91;text-transform:uppercase;letter-spacing:.08em;border-bottom:1.5px dashed #cfc6dc;padding-bottom:10px;margin-bottom:12px}
+.receipt .rh .ok{color:#0f9d7a}.receipt .rh .bad{color:#d6334a}
+.receipt p{margin:0 0 10px;color:#3d3450}
+.receipt .line{display:flex;justify-content:space-between;font:14px 'DM Mono',monospace;padding:5px 0;border-bottom:1px dotted #ddd5e8}
+.receipt .line b{font-weight:500}
+.receipt .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font:700 15px 'DM Sans'}
+.receipt .tot strong{font:800 32px Syne;color:var(--pink)}
+.receipt .small{font-size:12px;color:#7b6f91}
+.receipt .stamp{position:absolute;right:16px;bottom:30px;transform:rotate(-12deg);border:2.5px solid currentColor;border-radius:8px;padding:3px 8px;font:800 13px Syne;letter-spacing:.08em;opacity:.85}
+.pick{display:flex;gap:6px;margin:8px 0 12px;flex-wrap:wrap}
+.pick button{font:500 12.5px 'DM Mono',monospace;border:1.5px solid #2a2236;background:transparent;border-radius:999px;padding:6px 12px;cursor:pointer;color:#2a2236}
+.pick button.on{background:#2a2236;color:var(--paper)}
+.bars .b{display:grid;grid-template-columns:120px 1fr 54px;gap:8px;align-items:center;font:13px 'DM Mono',monospace;margin:7px 0}
+.bars .tr{height:12px;background:#eee8f4;border-radius:6px;overflow:hidden}
+.bars .f{height:100%;border-radius:6px;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+.row2{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap}
+.lede{max-width:540px;color:#e6dbf5;font-size:17px}
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.chips span{font:500 12px 'DM Mono',monospace;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:6px 12px;color:var(--mute)}
+#tags{position:fixed;inset:0;pointer-events:none;z-index:5}
+#tags div{position:absolute;transform:translate(-50%,-50%);font:500 11px 'DM Mono',monospace;color:#fff;text-shadow:0 0 6px #000;white-space:nowrap;transition:opacity .4s}
+#tags div.k{font:700 13px Syne;letter-spacing:.06em;padding:3px 9px;border-radius:6px;background:rgba(18,10,36,.7);border:1px solid currentColor}
+#end{justify-content:center;align-items:center}
+.endgrid{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;max-width:1000px;width:100%}
+.todo{background:rgba(18,10,36,.75);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:26px;backdrop-filter:blur(10px)}
+.todo h3{font:800 24px Syne;margin:0 0 12px}
+.todo ol{margin:0;padding-left:20px;color:#e6dbf5}
+.todo li{margin:8px 0}
+.links a{display:flex;justify-content:space-between;align-items:center;background:var(--paper);color:#2a2236;text-decoration:none;font:500 14px 'DM Mono',monospace;padding:13px 16px;border-radius:12px;margin-bottom:10px;transition:.2s}
+.links a:hover{transform:translateX(5px);box-shadow:0 0 0 2px var(--mari)}
+footer{position:relative;z-index:10;text-align:center;font:12px 'DM Mono',monospace;color:var(--mute);padding:10px 20px 40px}
+footer a{color:var(--mute)}
+.nogl body{background:radial-gradient(circle at 60% 30%,#3a1660,var(--night) 60%)}
+@media (max-width:860px){
+  header nav{display:none}
+  section{padding:90px 14px 120px}
+  #clockui{left:12px;right:12px;bottom:12px;justify-content:space-between}
+  #clockui input{width:110px}#clockui .rd{display:none}
+  .endgrid{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas><div class="shade"></div>
+<header>
+  <a class="logo" href="#hero"><svg class="ecg" viewBox="0 0 34 14"><path d="M0 8h9l3-6 4 11 3-8 2 3h13" fill="none" stroke="#ff4fa3" stroke-width="2"/></svg>Pay<b>Pulse</b></a>
+  <nav id="nav"><a href="#clock">The day</a><a href="#apps">Apps</a><a href="#causes">Causes</a><a href="#risk">Users</a><a href="explorer.html">Explorer</a><a href="https://github.com/piku020505/paypulse-ai">GitHub ↗</a></nav>
+</header>
+<div id="tags"></div>
+<div id="clockui" aria-label="Hour of day">
+  <span class="t" id="ct">20:00</span><input type="range" id="hr" min="0" max="23" value="20" aria-label="Hour"><span class="rd" id="crd"></span><button id="play" aria-label="Play the day">▶</button>
+</div>
+
+<main>
+<section id="hero" data-m="hero">
+  <h1 class="sign reveal">At <span class="m">8 PM</span> the most people pay.<br>At <span class="p">7 PM</span> the most payments fail.</h1>
+  <p class="lede reveal d2">Each pillar in this night market is one hour of the day. Height is how many UPI payments went through, and the lantern on top turns red when failures spike. Drag the clock at the bottom right, or press play.</p>
+  <div class="chips reveal d2"><span id="c1"></span><span id="c2"></span><span>simulated transactions</span></div>
+</section>
+
+<section id="clock" data-m="clock">
+  <h2 class="sign reveal">The busiest hour <span class="tl">isn't</span> the riskiest one</h2>
+  <div class="row2">
+    <div class="receipt reveal d2">
+      <div class="rh"><span>Peak report</span><span>24 h</span></div>
+      <div class="line"><span>Busiest hour</span><b id="pk"></b></div>
+      <div class="line"><span>Quietest hour volume</span><b id="op"></b></div>
+      <div class="line"><span>Peak vs quietest</span><b id="ratio"></b></div>
+      <div class="line"><span>Riskiest hour</span><b id="wh" style="color:#d6334a"></b></div>
+      <div class="line"><span>Daily average failure</span><b id="avg"></b></div>
+      <div class="tot"><span>Top 5 busy hours</span><strong id="top5" style="font-size:20px"></strong></div>
+      <p class="small" style="margin-top:12px">Mid-morning (9–10 AM) and mid-afternoon (2–3 PM) also run near 8% failure. That points to load on the bank or switch side at set times of day, not just raw volume.</p>
+    </div>
+  </div>
+</section>
+
+<section id="apps" data-m="apps">
+  <h2 class="sign reveal">Three apps, <span class="p">one weak link</span></h2>
+  <div class="receipt reveal d2">
+    <div class="rh"><span>Success rate by app</span><span id="nrel"></span></div>
+    <div id="applines"></div>
+    <div class="stamp" style="color:#d6334a">PAYTM −3 PTS</div>
+    <p class="small" style="margin-top:12px">Each kiosk in the middle of the plaza is an app. The ring around it fills with its success rate, and red sparks are failed payments, at that app's real rate.</p>
+  </div>
+</section>
+
+<section id="causes" data-m="causes">
+  <h2 class="sign reveal">Each app fails <span class="m">for a different reason</span></h2>
+  <div class="receipt reveal d2">
+    <div class="rh"><span>Failure causes</span><span>share of failures</span></div>
+    <div class="pick" id="apppick"></div>
+    <div class="bars" id="cbars"></div>
+    <p class="small" id="cnote"></p>
+  </div>
+</section>
+
+<section id="risk" data-m="risk">
+  <h2 class="sign reveal"><span class="p" id="hrp"></span> of users cause <span class="p" id="hfp"></span> of failures</h2>
+  <div class="receipt reveal d2">
+    <div class="rh"><span>Risk tiers</span><span id="nrisk"></span></div>
+    <div id="risklines"></div>
+    <p class="small" style="margin-top:12px">Each dot on the plaza floor is a user. The red ones are the high-risk tier. These tiers come from the simulation's own risk labels, so the takeaway is the method: find the few accounts that create most of the failed load, then review or throttle them.</p>
+  </div>
+</section>
+
+<section id="end" data-m="end">
+  <div class="endgrid">
+    <div class="todo reveal">
+      <h3>What an ops team could do with this</h3>
+      <ol>
+        <li>Plan capacity and bank-side retries around <b>7 PM</b>, not 8 PM. Volume and failure peaks are different hours.</li>
+        <li>Fix Paytm's network path first: network issues are its biggest single failure cause.</li>
+        <li>Send PhonePe's server timeouts and GPay's bank declines to different owners. One fix won't cover all three apps.</li>
+        <li>Review the high-risk accounts before they hit the busy evening hours.</li>
+      </ol>
+      <p style="color:var(--mute);font-size:13px;margin-top:14px">All transactions are simulated with app-specific failure patterns. This shows how I'd read the data, not real UPI performance.</p>
+    </div>
+    <div class="links reveal d2">
+      <a href="explorer.html">Open the status explorer <span>→</span></a>
+      <a href="https://github.com/piku020505/paypulse-ai">Code: pandas, FastAPI, Streamlit <span>↗</span></a>
+      <a href="https://github.com/piku020505/paypulse-ai#readme">README and charts <span>↗</span></a>
+      <p style="color:var(--mute);font-size:12.5px">Built by Pravin Kumar Mahato. Numbers on this page are read from the repo's <code>cache/</code> files at build time.</p>
+    </div>
+  </div>
+</section>
+</main>
+<footer>PayPulse · simulated UPI data · <a href="https://github.com/piku020505">github.com/piku020505</a></footer>
+
+<script>const D=__DATA__;</script>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const $=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('en-US');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const PK=D.peak,HR=Object.keys(PK.hourly).map(h=>({h:+h,...PK.hourly[h]})),REL=D.rel;
+const APPS=[['gpay','Google Pay','#2de2c5'],['phonepe','PhonePe','#b98cff'],['paytm','Paytm','#4fb3ff']];
+const CAUSE={bank_decline:['Bank decline','#ffb627'],network_issue:['Network issue','#ff4fa3'],server_timeout:['Server timeout','#2de2c5']};
+const hh=h=>String(h).padStart(2,'0')+':00',ampm=h=>(h%12||12)+(h<12?' AM':' PM');
+
+/* text */
+$('#c1').textContent=fmt(D.n_peak)+' payments in the hourly view';$('#c2').textContent=fmt(D.n_rel)+' in the app view';
+$('#pk').textContent=ampm(PK.peak_hour)+' · '+fmt(PK.peak_tx);$('#op').textContent=fmt(PK.off_peak_tx);$('#ratio').textContent=PK.ratio+'×';
+$('#wh').textContent=ampm(PK.worst_failure_hour)+' · '+PK.worst_failure_rate+'%';$('#avg').textContent=PK.avg_failure_rate+'%';
+$('#top5').textContent=PK.top5_hours.map(ampm).join(', ');
+$('#nrel').textContent=fmt(D.n_rel)+' payments';
+$('#applines').innerHTML=APPS.map(([k,n])=>{const s=REL.stats[k];return `<div class="line"><span>${n}</span><b>${s.success_rate}% <span style="color:#7b6f91">of ${fmt(s.total)}</span></b></div>`}).join('')+
+  `<div class="tot"><span>Most reliable</span><strong>${APPS.find(a=>a[0]===REL.best_app)[1]}</strong></div>`;
+const S={mode:'hero',hour:+$('#hr').value,app:'paytm',playing:false};
+function drawCauses(){const c=D.causes[S.app],tot=Object.values(c).reduce((a,b)=>a+b,0);
+  $('#cbars').innerHTML=Object.keys(CAUSE).map(k=>`<div class="b"><span>${CAUSE[k][0]}</span><div class="tr"><div class="f" style="width:0;background:${CAUSE[k][1]}"></div></div><span>${(c[k]/tot*100).toFixed(0)}%</span></div>`).join('');
+  requestAnimationFrame(()=>document.querySelectorAll('#cbars .f').forEach((f,i)=>f.style.width=(c[Object.keys(CAUSE)[i]]/tot*100)+'%'));
+  const top=Object.entries(c).sort((a,b)=>b[1]-a[1])[0];
+  $('#cnote').textContent=`${APPS.find(a=>a[0]===S.app)[1]}: ${fmt(tot)} failed payments, mostly ${CAUSE[top[0]][0].toLowerCase()} (${top[1]}).`}
+$('#apppick').innerHTML=APPS.map(([k,n])=>`<button data-k="${k}" class="${k===S.app?'on':''}">${n}</button>`).join('');
+$('#apppick').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.app=b.dataset.k;document.querySelectorAll('#apppick button').forEach(x=>x.classList.toggle('on',x===b));drawCauses()});
+drawCauses();
+const RK=Object.fromEntries(D.risk.map(r=>[r.risk_profile,r]));const totU=D.risk.reduce((a,r)=>a+r.users,0),totF=D.risk.reduce((a,r)=>a+r.fails,0);
+$('#hrp').textContent=(RK.high.users/totU*100).toFixed(1)+'%';$('#hfp').textContent=(RK.high.fails/totF*100).toFixed(0)+'%';
+$('#nrisk').textContent=fmt(totU)+' users · '+fmt(D.n_risk)+' payments';
+$('#risklines').innerHTML=['high','medium','low'].map(t=>{const r=RK[t];return `<div class="line"><span style="color:${t==='high'?'#d6334a':t==='medium'?'#c98a00':'#0f9d7a'}">${t[0].toUpperCase()+t.slice(1)} risk · ${r.users} users</span><b>${fmt(r.fails)} fails · ${(r.fails/r.tx*100).toFixed(1)}%</b></div>`}).join('');
+
+/* clock ui */
+function setHour(h){S.hour=h;$('#hr').value=h;$('#ct').textContent=hh(h);const x=PK.hourly[h];$('#crd').innerHTML=`${fmt(x.total)} payments · <span style="color:${x.failure_rate>7?'#ff4d5e':'#2de2c5'}">${x.failure_rate}% fail</span>`}
+$('#hr').addEventListener('input',e=>{S.playing=false;$('#play').textContent='▶';setHour(+e.target.value)});
+let playT=0;$('#play').addEventListener('click',()=>{S.playing=!S.playing;$('#play').textContent=S.playing?'❚❚':'▶'});
+setInterval(()=>{if(S.playing)setHour((S.hour+1)%24)},900);
+setHour(S.hour);
+
+/* scroll */
+const secs=[...document.querySelectorAll('main section')];
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');S.mode=e.target.dataset.m;
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));
+  if(S.mode==='clock'&&!S.seenClock){S.seenClock=1;setHour(PK.worst_failure_hour)}
+}),{threshold:.35});secs.forEach(s=>io.observe(s));
+
+/* ---------- 3D ---------- */
+let R;try{R=new THREE.WebGLRenderer({canvas:$('#scene'),antialias:true})}catch(e){document.documentElement.classList.add('nogl')}
+if(R){
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.1;
+const scene=new THREE.Scene();const bg=new THREE.Color('#120a24');scene.background=bg;scene.fog=new THREE.Fog(bg,22,60);
+const cam=new THREE.PerspectiveCamera(45,1,.1,200);
+scene.add(new THREE.HemisphereLight('#6b4fb0','#1a0d2e',.9));
+const moon=new THREE.DirectionalLight('#b9b6ff',.8);moon.position.set(-10,20,-6);scene.add(moon);
+const G=new THREE.Group();scene.add(G);
+// ground
+const ground=new THREE.Mesh(new THREE.CircleGeometry(30,96),new THREE.MeshStandardMaterial({color:'#1b1033',roughness:.85,metalness:.1}));ground.rotation.x=-Math.PI/2;G.add(ground);
+const ringL=(r,c,o)=>{const m=new THREE.Mesh(new THREE.RingGeometry(r-.03,r+.03,128),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o}));m.rotation.x=-Math.PI/2;m.position.y=.01;G.add(m);return m};
+ringL(10.6,'#ff4fa3',.35);ringL(11.4,'#ffb627',.2);ringL(5,'#2de2c5',.18);
+// hour pillars
+const RAD=9,maxT=Math.max(...HR.map(h=>h.total)),PH=7/maxT;
+const fcol=f=>f>7?new THREE.Color('#ff4d5e'):f>4.5?new THREE.Color('#ffb627'):new THREE.Color('#2de2c5');
+const tags=$('#tags'),TAG=[];const tag=(html,pos,cls,show)=>{const d=document.createElement('div');d.innerHTML=html;if(cls)d.className=cls;tags.appendChild(d);const t={d,pos,show};TAG.push(t);return t};
+const ang=h=>-(h/24)*Math.PI*2+Math.PI/2;
+const pillars=HR.map(o=>{const a=ang(o.h),x=Math.cos(a)*RAD,z=-Math.sin(a)*RAD;const col=fcol(o.failure_rate);
+  const p=new THREE.Mesh(new THREE.CylinderGeometry(.32,.4,1,16),new THREE.MeshStandardMaterial({color:'#3a2066',emissive:'#5a2a8a',emissiveIntensity:.35,roughness:.5,metalness:.3}));
+  p.geometry.translate(0,.5,0);p.position.set(x,0,z);p.scale.y=.01;p.userData.h=o.total*PH;G.add(p);
+  const lan=new THREE.Mesh(new THREE.SphereGeometry(.34,20,14),new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:1.6}));lan.position.set(x,0,z);G.add(lan);
+  const light=new THREE.PointLight(col,0,5);lan.add(light);
+  tag(hh(o.h).slice(0,2),new THREE.Vector3(Math.cos(a)*(RAD+1.5),.1,-Math.sin(a)*(RAD+1.5)),'',()=>S.mode==='hero'||S.mode==='clock');
+  return {o,p,lan,light,x,z,a}});
+// string lights between lanterns (festive)
+const bulbG=new THREE.SphereGeometry(.05,6,4);const bulbs=new THREE.InstancedMesh(bulbG,new THREE.MeshBasicMaterial({color:'#ffd27a'}),24*14);
+const strands=[];
+for(let i=0;i<24;i++)strands.push([i,(i+1)%24]);
+G.add(bulbs);
+// app kiosks
+const kiosks=APPS.map(([k,n,c],i)=>{const a=i/3*Math.PI*2+Math.PI/6,x=Math.cos(a)*2.6,z=Math.sin(a)*2.6;const grp=new THREE.Group();grp.position.set(x,0,z);G.add(grp);
+  const body=new THREE.Mesh(new THREE.BoxGeometry(1.3,1.4,1.3),new THREE.MeshStandardMaterial({color:'#4a3380',emissive:c,emissiveIntensity:.12,roughness:.6}));body.position.y=.7;grp.add(body);
+  const roof=new THREE.Mesh(new THREE.ConeGeometry(1.15,.7,4),new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:.6}));roof.rotation.y=Math.PI/4;roof.position.y=1.75;grp.add(roof);
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(1.36,.22,.05),new THREE.MeshBasicMaterial({color:c}));sign.position.set(0,1.15,.68);grp.add(sign);
+  const s=REL.stats[k];
+  const track=new THREE.Mesh(new THREE.TorusGeometry(1.15,.04,8,80),new THREE.MeshBasicMaterial({color:'#3a2a5a'}));track.rotation.x=Math.PI/2;track.position.y=.04;grp.add(track);
+  const fill=new THREE.Mesh(new THREE.TorusGeometry(1.15,.08,8,120,Math.PI*2*s.success_rate/100),new THREE.MeshBasicMaterial({color:c}));fill.rotation.x=Math.PI/2;fill.position.y=.05;fill.scale.setScalar(.001);grp.add(fill);
+  // cause stack (shown in causes mode)
+  const cs=D.causes[k],ct=Object.values(cs).reduce((a,b)=>a+b,0);let y=2.3;const stack=[];
+  Object.keys(CAUSE).forEach(cz=>{const h=cs[cz]/ct*2.4;const m=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,1,24),new THREE.MeshStandardMaterial({color:CAUSE[cz][1],emissive:CAUSE[cz][1],emissiveIntensity:.7}));m.position.y=y+h/2;m.userData={h,y};m.scale.set(.01,.01,.01);grp.add(m);stack.push(m);y+=h+.04});
+  tag(`${n} <span style="color:${c}">${s.success_rate}%</span>`,new THREE.Vector3(x,2.6,z),'k',()=>S.mode==='apps');
+  return {k,grp,fill,stack,c,s,pos:new THREE.Vector3(x,1.2,z)}});
+// payments (particles)
+const NP=reduce?160:520;const pG=new THREE.SphereGeometry(.07,8,6);const pM=new THREE.MeshBasicMaterial({color:'#fff'});
+const pay=new THREE.InstancedMesh(pG,pM,NP);pay.instanceMatrix.setUsage(THREE.DynamicDrawUsage);G.add(pay);
+const P=[];for(let i=0;i<NP;i++)P.push({t:1+Math.random(),alive:false});
+const sparkG=new THREE.OctahedronGeometry(.11);const spark=new THREE.InstancedMesh(sparkG,new THREE.MeshBasicMaterial({color:'#ff4d5e'}),220);spark.instanceMatrix.setUsage(THREE.DynamicDrawUsage);G.add(spark);
+const SP=[];for(let i=0;i<220;i++)SP.push({life:0});let spI=0;
+function burst(p){for(let j=0;j<6;j++){const s=SP[spI++%SP.length];s.life=1;s.p=p.clone();s.v=new THREE.Vector3((Math.random()-.5)*3,Math.random()*3+1,(Math.random()-.5)*3)}}
+// users (risk mode)
+const NU=D.risk.reduce((a,r)=>a+r.users,0);const uG=new THREE.CylinderGeometry(.09,.09,.04,8);const users=new THREE.InstancedMesh(uG,new THREE.MeshBasicMaterial({color:'#fff'}),NU);G.add(users);
+const U=[];{let i=0;const tiers=[['low','#2de2c5'],['medium','#ffb627'],['high','#ff4d5e']];
+  tiers.forEach(([t,c],ti)=>{const n=RK[t].users;for(let k=0;k<n;k++){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random());
+    const cx=[-5.5,0,5.5][ti],rr=[3.4,2,1.3][ti];U.push({x:cx+Math.cos(a)*r*rr,z:4+Math.sin(a)*r*rr,t,ph:Math.random()*6});users.setColorAt(i,new THREE.Color(c));i++}});}
+const users0=new THREE.Vector3();
+tag('<span style="color:#2de2c5">low risk</span>',new THREE.Vector3(-5.5,.4,8),'k',()=>S.mode==='risk');
+tag('<span style="color:#ffb627">medium</span>',new THREE.Vector3(0,.4,6.6),'k',()=>S.mode==='risk');
+tag(`<span style="color:#ff4d5e">high · ${fmt(RK.high.fails)} fails</span>`,new THREE.Vector3(5.5,.4,5.9),'k',()=>S.mode==='risk');
+// clock hand
+const hand=new THREE.Mesh(new THREE.BoxGeometry(RAD-3.6,.04,.12),new THREE.MeshBasicMaterial({color:'#ffb627',transparent:true,opacity:.85}));hand.geometry.translate((RAD-3.6)/2+3.2,0,0);hand.position.y=.05;G.add(hand);
+// stars + fireflies
+const sg=new THREE.BufferGeometry(),sp=[];for(let i=0;i<900;i++){const a=Math.random()*Math.PI*2,r=35+Math.random()*30;sp.push(Math.cos(a)*r,8+Math.random()*30,Math.sin(a)*r)}
+sg.setAttribute('position',new THREE.Float32BufferAttribute(sp,3));scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:'#ffd9f0',size:.18,transparent:true,opacity:.7})));
+
+const SH={hero:[[0,17,21],[0,1.5,0]],clock:[[0,8,15],[0,2.5,0]],apps:[[4,6,8],[0,1,0]],causes:[[-5,5.5,8],[0,2.2,0]],risk:[[1,17,17],[1.5,0,4]],end:[[0,26,30],[0,0,0]]};
+const cp=new THREE.Vector3(...SH.hero[0]),ct=new THREE.Vector3(...SH.hero[1]),tp=new THREE.Vector3(),tt=new THREE.Vector3();
+let mx=0,my=0;addEventListener('pointermove',e=>{mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5},{passive:true});
+function resize(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<860?62:45;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),SC=new THREE.Vector3(),V=new THREE.Vector3(),UP=new THREE.Vector3(0,1,0);
+let last=performance.now(),T=0,spawnAcc=0;
+function frame(){const now=performance.now();const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;T+=dt;
+  const mode=S.mode,sh=SH[mode]||SH.hero;const k=Math.min(1,dt*2.5);
+  tp.set(...sh[0]);tt.set(...sh[1]);
+  if(mode==='clock'){const a=ang(S.hour);tp.set(Math.cos(a)*16,7.5,-Math.sin(a)*16);tt.set(Math.cos(a)*4,2.5,-Math.sin(a)*4)}
+  if(innerWidth>860&&mode!=='clock'&&mode!=='end'){tt.x-=3.2}
+  tp.x+=mx*1.5;tp.y-=my;cp.lerp(tp,Math.min(1,dt*1.4));ct.lerp(tt,Math.min(1,dt*1.4));cam.position.copy(cp);cam.lookAt(ct);
+  if(mode==='hero'||mode==='end')G.rotation.y+=dt*(reduce?.01:.05);else G.rotation.y+=(0-((G.rotation.y+Math.PI)%(Math.PI*2)-Math.PI))*Math.min(1,dt*1.5);
+  // pillars
+  const showP=mode!=='risk';
+  pillars.forEach((pl,i)=>{const tg=showP?pl.p.userData.h:.05;pl.p.scale.y+=(tg-pl.p.scale.y)*Math.min(1,dt*(1.5+i*.05));pl.lan.position.y=pl.p.scale.y+.35;
+    const cur=pl.o.h===S.hour;pl.light.intensity=cur?14:(pl.o.failure_rate>7?3+Math.sin(T*5)*2:0);pl.lan.scale.setScalar(cur?1.5:1);
+    pl.p.material.emissiveIntensity=cur?1.2:.35});
+  // string lights catenaries
+  let bi=0;strands.forEach(([a,b])=>{const A=pillars[a],B=pillars[b];for(let s=1;s<=14;s++){const t=s/15;const y=A.lan.position.y*(1-t)+B.lan.position.y*t-Math.sin(t*Math.PI)*.8;
+    V.set(A.x*(1-t)+B.x*t,y,A.z*(1-t)+B.z*t);M.makeTranslation(V.x,V.y,V.z);bulbs.setMatrixAt(bi++,M)}});bulbs.instanceMatrix.needsUpdate=true;
+  hand.rotation.y+=((ang(S.hour))-hand.rotation.y)*Math.min(1,dt*6);
+  // kiosks
+  kiosks.forEach(kk=>{const on=mode==='apps'||mode==='causes'||mode==='hero';const s=on?1:.001;kk.fill.scale.lerp(SC.set(s,s,s),k);
+    kk.stack.forEach(m=>{const t=mode==='causes'&&(S.app===kk.k||true)?1:.01;const w=mode==='causes'?(S.app===kk.k?1.15:.75):.01;m.scale.x+=(w-m.scale.x)*k;m.scale.z=m.scale.x;m.scale.y+=(m.userData.h*t-m.scale.y)*k;m.position.y=m.userData.y+m.scale.y/2})});
+  // spawn payments: from a kiosk to current hour's pillar
+  if(mode!=='risk'){const hr=PK.hourly[S.hour];spawnAcc+=dt*(mode==='apps'?60:hr.total/12);
+    while(spawnAcc>1){spawnAcc--;const p=P.find(p=>!p.alive);if(!p)break;
+      const ki=mode==='apps'?(()=>{const r=Math.random()*D.n_rel;let a=0;for(let i=0;i<3;i++){a+=REL.stats[APPS[i][0]].total;if(r<a)return i}return 2})():Math.floor(Math.random()*3);
+      const kk=kiosks[ki];p.alive=true;p.t=0;p.from=kk.pos.clone();p.ki=ki;
+      if(mode==='apps'){const a=Math.random()*Math.PI*2;p.to=kk.pos.clone().add(V.set(Math.cos(a)*3.5,2+Math.random()*2,Math.sin(a)*3.5));p.fail=Math.random()*100<REL.stats[kk.k].failure_rate}
+      else{const pl=pillars[S.hour];p.to=new THREE.Vector3(pl.x,pl.lan.position.y,pl.z);p.fail=Math.random()*100<hr.failure_rate}
+      p.spd=.7+Math.random()*.5;p.col=new THREE.Color(APPS[ki][2])}}
+  for(let i=0;i<NP;i++){const p=P[i];if(!p.alive){M.makeScale(0,0,0);pay.setMatrixAt(i,M);continue}
+    p.t+=dt*p.spd;const t=Math.min(1,p.t);V.lerpVectors(p.from,p.to,t);V.y+=Math.sin(t*Math.PI)*2.5;
+    if(p.fail&&t>.62){p.alive=false;burst(V.clone());M.makeScale(0,0,0);pay.setMatrixAt(i,M);continue}
+    if(t>=1)p.alive=false;
+    M.compose(V,Q,SC.setScalar(1));pay.setMatrixAt(i,M);pay.setColorAt(i,p.col)}
+  pay.instanceMatrix.needsUpdate=true;if(pay.instanceColor)pay.instanceColor.needsUpdate=true;
+  for(let i=0;i<SP.length;i++){const s=SP[i];if(s.life<=0){M.makeScale(0,0,0);spark.setMatrixAt(i,M);continue}
+    s.life-=dt*1.4;s.v.y-=dt*6;s.p.addScaledVector(s.v,dt);M.compose(s.p,Q.setFromAxisAngle(UP,T*8+i),SC.setScalar(Math.max(0,s.life)));spark.setMatrixAt(i,M)}
+  spark.instanceMatrix.needsUpdate=true;
+  // users
+  const uOn=mode==='risk';users.visible=uOn||users.userData.f>0.02;users.userData.f=(users.userData.f||0)+((uOn?1:0)-(users.userData.f||0))*k;
+  for(let i=0;i<NU;i++){const u=U[i];const hop=u.t==='high'?Math.max(0,Math.sin(T*4+u.ph))*.5:0;M.compose(V.set(u.x,.05+hop,u.z),Q.identity(),SC.setScalar(users.userData.f));users.setMatrixAt(i,M)}
+  users.instanceMatrix.needsUpdate=true;
+  hand.material.opacity=(mode==='clock'||mode==='hero')?.85:.15;
+  // tags
+  const mob=innerWidth<860;TAG.forEach(t=>{V.copy(t.pos).applyMatrix4(G.matrixWorld).project(cam);t.d.style.left=((V.x+1)/2*innerWidth)+'px';t.d.style.top=((1-V.y)/2*innerHeight)+'px';t.d.style.opacity=(t.show()&&V.z<1&&!mob)?1:0});
+  R.render(scene,cam)}
+for(let i=0;i<40;i++){}
+R.setAnimationLoop(frame);setInterval(()=>{if(performance.now()-last>200)frame()},120);
+}
+</script>
+</body>
+</html>
