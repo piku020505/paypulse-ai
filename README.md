@@ -1,5 +1,7 @@
 # PayPulse AI: which UPI app fails, when, and why
 
+**Live:** [piku020505.github.io/paypulse-ai](https://piku020505.github.io/paypulse-ai/) shows the day as a 3D night market: one pillar per hour, app kiosks, failure causes and risk tiers, with a clock you can scrub. The earlier status page is at [/explorer.html](https://piku020505.github.io/paypulse-ai/explorer.html). Rebuild with `python page/build.py`.
+
 A reliability dashboard for UPI payments. It answers four questions an ops or product team would ask:
 
 1. Which app (Google Pay, PhonePe, Paytm) has the highest success rate?
