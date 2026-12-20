@@ -179,7 +179,7 @@ footer a{color:var(--mute)}
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-import { realism } from './vendor/realism.js';
+import { lighting } from './vendor/lighting.js';
 const $=s=>document.querySelector(s),fmt=n=>Math.round(n).toLocaleString('en-US');
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PK=D.peak,HR=Object.keys(PK.hourly).map(h=>({h:+h,...PK.hourly[h]})),REL=D.rel;
@@ -230,7 +230,7 @@ R.setPixelRatio(Math.min(devicePixelRatio,2));R.toneMapping=THREE.ACESFilmicTone
 const scene=new THREE.Scene();const bg=new THREE.Color('#120a24');scene.background=bg;scene.fog=new THREE.Fog(bg,22,60);
 const cam=new THREE.PerspectiveCamera(45,1,.1,200);
 scene.add(new THREE.HemisphereLight('#6b4fb0','#1a0d2e',.9));
-const moon=new THREE.DirectionalLight('#b9b6ff',.8);moon.position.set(-10,20,-6);scene.add(moon);realism(R,scene,moon,{shadowSize:24,env:.35,desat:.35,emissive:.5});
+const moon=new THREE.DirectionalLight('#b9b6ff',.8);moon.position.set(-10,20,-6);scene.add(moon);lighting(R,scene,moon,{shadowSize:24,env:.35,desat:.35,emissive:.5});
 const G=new THREE.Group();scene.add(G);
 // ground
 const ground=new THREE.Mesh(new THREE.CircleGeometry(30,96),new THREE.MeshStandardMaterial({color:'#1b1033',roughness:.85,metalness:.1}));ground.rotation.x=-Math.PI/2;G.add(ground);
