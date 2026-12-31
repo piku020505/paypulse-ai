@@ -1,6 +1,8 @@
 # PayPulse AI: which UPI app fails, when, and why
 
-**Live:** [piku020505.github.io/paypulse-ai](https://piku020505.github.io/paypulse-ai/) shows the day as a night market: one pillar per hour, app kiosks, failure causes and risk tiers, with a clock you can scrub. The earlier status page is at [/explorer.html](https://piku020505.github.io/paypulse-ai/explorer.html).
+[![FAILED, with a snapped payment card as the I](images/cover-2027.jpg)](https://piku020505.github.io/paypulse-ai/)
+
+**Live:** [piku020505.github.io/paypulse-ai](https://piku020505.github.io/paypulse-ai/) shows how many payments fail in each hour of the day. The first version is at [/previous.html](https://piku020505.github.io/paypulse-ai/previous.html).
 
 A reliability dashboard for UPI payments. It answers four questions an ops or product team would ask:
 
