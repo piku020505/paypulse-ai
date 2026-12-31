@@ -1,4 +1,4 @@
-"""Build docs/index.html from page/template.html and the cached results in cache/."""
+"""Build docs/previous.html from page/template.html and the cached results in cache/."""
 import json
 from pathlib import Path
 
@@ -22,8 +22,8 @@ def main():
             "n_risk": int(len(k))}
     html = (ROOT / "page/template.html").read_text().replace(
         "__DATA__", json.dumps(data, separators=(",", ":")))
-    (ROOT / "docs/index.html").write_text(html)
-    print("wrote docs/index.html", len(html))
+    (ROOT / "docs/previous.html").write_text(html)
+    print("wrote docs/previous.html", len(html))
 
 
 if __name__ == "__main__":
